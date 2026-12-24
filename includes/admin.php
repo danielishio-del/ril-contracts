@@ -68,20 +68,49 @@ function ril_notice( $msg, $type = 'success' ) {
 	echo '<div class="notice notice-' . esc_attr( $type ) . ' is-dismissible"><p>' . esc_html( $msg ) . '</p></div>';
 }
 
-/** Campo do pacote: lista de opções (se o modelo tiver) ou texto livre. */
+const RIL_OTHER_OPTION = '__other__';
+
+/**
+ * Campo do pacote: lista de opções (se o modelo tiver) ou texto livre.
+ * A lista sempre termina com "Outro (digitar)…", que abre um campo para escrever um valor só deste contrato.
+ */
 function ril_package_input( $name, $options, $value = '' ) {
 	$field = 'sf[' . esc_attr( $name ) . ']';
-	if ( $options ) {
-		if ( '' !== $value && ! in_array( $value, $options, true ) ) {
-			$options[] = $value;
-		}
-		$html = '<select name="' . $field . '" required><option value="">Escolha…</option>';
-		foreach ( $options as $o ) {
-			$html .= '<option value="' . esc_attr( $o ) . '"' . selected( $value, $o, false ) . '>' . esc_html( $o ) . '</option>';
-		}
-		return $html . '</select>';
+	if ( ! $options ) {
+		return '<input name="' . $field . '" required value="' . esc_attr( $value ) . '">';
 	}
-	return '<input name="' . $field . '" required value="' . esc_attr( $value ) . '">';
+	$other = '' !== $value && ! in_array( $value, $options, true );
+	$hours = (bool) array_filter( $options, function ( $o ) {
+		return (bool) preg_match( '/^\d+(\.\d+)?\s+hours?$/i', $o );
+	} );
+	$html  = '<select name="' . $field . '" required data-ril-other-select><option value="">Escolha…</option>';
+	foreach ( $options as $o ) {
+		$html .= '<option value="' . esc_attr( $o ) . '"' . selected( $value, $o, false ) . '>' . esc_html( $o ) . '</option>';
+	}
+	$html .= '<option value="' . RIL_OTHER_OPTION . '"' . ( $other ? ' selected' : '' ) . '>Outro (digitar)…</option></select>';
+	$html .= '<input name="sf_other[' . esc_attr( $name ) . ']" class="ril-other-input" maxlength="200" data-ril-other-input'
+		. ' placeholder="' . esc_attr( $hours ? 'ex.: 4 hours (em inglês, como vai no contrato)' : 'Em inglês, como vai aparecer no contrato' ) . '"'
+		. ' value="' . esc_attr( $other ? $value : '' ) . '"' . ( $other ? ' required' : ' hidden' ) . '>';
+	return $html;
+}
+
+/** Valores do pacote enviados no formulário, já com o "Outro (digitar)" trocado pelo texto digitado. */
+function ril_posted_package_fields() {
+	// phpcs:disable WordPress.Security.NonceVerification.Missing -- quem chama já passou por ril_guard().
+	$posted = isset( $_POST['sf'] ) && is_array( $_POST['sf'] ) ? wp_unslash( $_POST['sf'] ) : array();
+	$typed  = isset( $_POST['sf_other'] ) && is_array( $_POST['sf_other'] ) ? wp_unslash( $_POST['sf_other'] ) : array();
+	// phpcs:enable
+	$out = array();
+	foreach ( $posted as $k => $v ) {
+		if ( ! is_string( $v ) ) {
+			continue;
+		}
+		if ( RIL_OTHER_OPTION === $v ) {
+			$v = isset( $typed[ $k ] ) && is_string( $typed[ $k ] ) ? $typed[ $k ] : '';
+		}
+		$out[ $k ] = $v;
+	}
+	return $out;
 }
 
 /** Opções dos campos do pacote, vindas do modelo usado no contrato. */
@@ -720,7 +749,7 @@ add_action( 'admin_post_ril_create', function () {
 		wp_die( 'Informe o nome do casal.' );
 	}
 	$custom = array();
-	$posted = isset( $_POST['sf'] ) && is_array( $_POST['sf'] ) ? wp_unslash( $_POST['sf'] ) : array();
+	$posted = ril_posted_package_fields();
 	foreach ( ril_studio_field_names( $tpl['body'] ) as $f ) {
 		$custom[ $f ] = isset( $posted[ $f ] ) ? sanitize_text_field( $posted[ $f ] ) : '';
 	}
@@ -775,7 +804,7 @@ add_action( 'admin_post_ril_update', function () {
 	$pnote     = $prepaid > 0 ? ( isset( $_POST['prepaid_note'] ) ? ril_post( 'prepaid_note' ) : $old_pn ) : '';
 	$pp_change = $prepaid !== $old_pp || $pnote !== $old_pn;
 	unset( $fields['_prepaid_cents'], $fields['_prepaid_note'] );
-	$posted    = isset( $_POST['sf'] ) && is_array( $_POST['sf'] ) ? wp_unslash( $_POST['sf'] ) : array();
+	$posted    = ril_posted_package_fields();
 	$swap      = array();
 	if ( $total !== $c['total_cents'] || $deposit !== $c['deposit_cents'] || $pp_change ) {
 		$swap[ ril_money( $c['total_cents'] ) ]   = ril_money( $total );

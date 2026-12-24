@@ -194,6 +194,20 @@
     });
   });
 
+  // Pacote: "Outro (digitar)…" abre um campo para escrever o valor.
+  document.querySelectorAll("select[data-ril-other-select]").forEach(function (sel) {
+    var input = sel.parentNode.querySelector("[data-ril-other-input]");
+    if (!input) return;
+    function apply(focus) {
+      var on = sel.value === "__other__";
+      input.hidden = !on;
+      input.required = on;
+      if (on && focus) input.focus();
+    }
+    sel.addEventListener("change", function () { apply(true); });
+    apply(false);
+  });
+
   // Contrassinar: nome e cargo só aparecem em "Outra pessoa".
   document.querySelectorAll("[data-ril-signers]").forEach(function (box) {
     var other = box.parentNode.querySelector("[data-ril-signer-other]");

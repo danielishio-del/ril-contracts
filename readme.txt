@@ -1,7 +1,7 @@
 === Rocker in Love Contracts ===
 Requires at least: 6.0
 Requires PHP: 7.4
-Stable tag: 1.7.0
+Stable tag: 1.8.0
 License: GPLv2 or later
 
 Contratos com assinatura eletrônica para a Rocker in Love.
@@ -24,7 +24,8 @@ Contratos com assinatura eletrônica para a Rocker in Love.
 
 == Listas de opções no modelo ==
 
-* Em Modelos, um campo com opções é escrito assim: {{Coverage hours: 6 hours | 9 hours | 12 hours}}. No "Novo contrato" ele vira uma lista para escolher.
+* Em Modelos, um campo com opções é escrito assim: {{Coverage hours: 1 hour | 2 hours | 6 hours | 9 hours | 12 hours}}. No "Novo contrato" ele vira uma lista para escolher.
+* Toda lista termina com "Outro (digitar)…". Escolha e escreva um valor só para aquele contrato (ex.: 4 hours, 3 Photographers). Escreva em inglês, do jeito que deve aparecer no contrato. A lista do modelo não muda.
 
 == Valores ==
 
